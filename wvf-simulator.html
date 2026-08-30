@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Handa Ako — West Valley Fault M7.2 Scenario</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<style>
+  :root{
+    --ink:#2b2418;
+    --paper:#f4ecd8;
+    --panel:#fffcf5;
+    --panel-2:#ece0c2;
+    --fault:#8a3a24;
+    --fault-glow:rgba(138,58,36,.28);
+    --gold:#8a6a2e;
+    --line:#d9c9a3;
+    --txt:#2b2418;
+    --txt-dim:#7a6c4d;
+    --peis1:#4c6b52;
+    --peis2:#8a9a4e;
+    --peis3:#c9a24b;
+    --peis4:#d3812f;
+    --peis5:#c2481f;
+    --peis6:#9c2b1f;
+    --peis7:#5c1414;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--paper);color:var(--txt);
+    font-family: "IBM Plex Sans", -apple-system, Segoe UI, Roboto, sans-serif;}
+  h1,h2,h3{font-family: "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", serif; letter-spacing:.01em;}
+  .display{font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; letter-spacing:.02em;}
+
+  #app{display:flex; flex-direction:column; height:100%;}
+
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 22px 12px; background:var(--paper); border-bottom:1px solid var(--line);
+    flex-wrap:wrap; gap:8px;
+  }
+  header .brand{display:flex; align-items:center; gap:12px;}
+  header .brand .mark{
+    color:var(--paper); font-size:16px; background:var(--fault); width:34px; height:34px;
+    border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    font-family:"IBM Plex Mono",monospace;
+  }
+  header h1{font-size:19px; margin:0; color:var(--ink); font-weight:600; letter-spacing:0;}
+  header h1 span{font-family:"IBM Plex Sans", sans-serif; font-weight:400;}
+  header .sub{font-size:11px; color:var(--txt-dim); font-family:"IBM Plex Mono",monospace; letter-spacing:.02em; margin-top:1px;}
+  header .badge{
+    font-size:10px; text-transform:uppercase; letter-spacing:.08em; font-family:"IBM Plex Mono",monospace;
+    background:var(--fault); color:var(--panel); padding:4px 10px; border-radius:20px;
+    vertical-align:middle; margin-left:6px; display:inline-block;
+  }
+  header .iconbtn{
+    background:var(--panel); border:1px solid var(--line); color:var(--txt-dim); width:30px; height:30px;
+    border-radius:50%; cursor:pointer; font-family:"IBM Plex Mono",monospace; font-size:13px;
+  }
+  header .iconbtn:hover{border-color:var(--fault); color:var(--fault);}
+
+  /* ---- modal ---- */
+  #modalOverlay{
+    display:none; position:fixed; inset:0; background:rgba(43,36,24,.55); z-index:2000;
+    align-items:center; justify-content:center; padding:20px;
+  }
+  #modalOverlay.open{display:flex;}
+  #modalBox{
+    background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--fault);
+    border-radius:6px; max-width:640px; width:100%; max-height:85vh; overflow-y:auto;
+    padding:24px 28px; box-shadow:0 12px 40px rgba(43,36,24,.25);
+  }
+  #modalBox h2{font-size:17px; color:var(--ink); margin:0 0 4px;}
+  #modalBox .modalClose{
+    float:right; background:none; border:none; color:var(--txt-dim); font-size:18px; cursor:pointer;
+  }
+  #modalBox p{font-size:12.5px; line-height:1.6; color:var(--txt); margin:8px 0;}
+  #modalBox table{width:100%; border-collapse:collapse; margin-top:10px; font-size:11.5px;}
+  #modalBox table th{
+    text-align:left; color:var(--txt-dim); text-transform:uppercase; font-size:10px;
+    letter-spacing:.05em; padding:6px 8px; border-bottom:1px solid var(--line);
+  }
+  #modalBox table td{padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top;}
+  #modalBox table td.rn{font-family:"IBM Plex Mono",monospace; color:var(--fault); font-weight:600; white-space:nowrap;}
+  #modalBox table tr td.swatch{width:6px; padding:0;}
+  #modalBox .swatchbar{width:6px; height:100%; min-height:22px; display:block;}
+  #modalBox h3{font-size:12px; color:var(--fault); text-transform:uppercase; margin:18px 0 6px; font-family:"IBM Plex Mono",monospace; letter-spacing:.04em;}
+  .modalLike{
+    display:none; position:fixed; inset:0; background:rgba(43,36,24,.55); z-index:2000;
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .modalLike.open{display:flex;}
+  .modalLikeBox{
+    background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--fault);
+    border-radius:6px; max-width:560px; width:100%; max-height:85vh; overflow-y:auto;
+    padding:24px 28px; box-shadow:0 12px 40px rgba(43,36,24,.25);
+  }
+  .modalLikeBox h2{font-size:17px; color:var(--ink); margin:0 0 4px;}
+  .modalLikeBox h3{font-size:12px; color:var(--fault); text-transform:uppercase; margin:16px 0 6px; font-family:"IBM Plex Mono",monospace; letter-spacing:.04em;}
+  .modalLikeBox p{font-size:12.5px; line-height:1.7; color:var(--txt); margin:6px 0;}
+
+  nav.tabs{display:flex; background:var(--paper); padding:0 22px 12px; gap:8px;}
+  nav.tabs button{
+    flex:0 0 auto; background:var(--panel); border:1px solid var(--line); color:var(--txt-dim);
+    font-family:"IBM Plex Mono",monospace; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+    padding:8px 16px; cursor:pointer; border-radius:20px;
+  }
+  nav.tabs button.active{color:var(--panel); background:var(--fault); border-color:var(--fault);}
+
+  #dataNote{
+    display:flex; align-items:center; gap:8px; padding:8px 22px; background:var(--panel-2);
+    border-bottom:1px solid var(--line); font-size:11px; color:var(--ink); line-height:1.4;
+  }
+  #dataNote b{color:var(--fault); text-transform:uppercase; letter-spacing:.04em; font-size:10px;}
+  #dataNote a{color:var(--fault); text-decoration:underline; text-underline-offset:2px;}
+
+  main{flex:1; position:relative; overflow:hidden;}
+  .view{position:absolute; inset:0; display:none;}
+  .view.active{display:block;}
+
+  /* ---- MAP VIEW ---- */
+  #map{width:100%; height:100%; background:#e4d9bd;}
+  .leaflet-container{background:#e4d9bd;}
+
+  .panel{
+    position:absolute; z-index:600; background:rgba(255,252,245,.95);
+    border:1px solid var(--line); border-radius:6px; backdrop-filter: blur(3px);
+    box-shadow:0 4px 18px rgba(43,36,24,.12); cursor:grab;
+  }
+  .draggable-panel::before{
+    content:"⠿"; position:absolute; top:6px; right:9px; color:var(--txt-dim); font-size:11px;
+    opacity:.5; pointer-events:none;
+  }
+  #ctrlPanel{top:14px; left:14px; width:250px; padding:14px; font-size:12px;}
+  #ctrlPanel h3{font-size:11px; text-transform:uppercase; color:var(--fault); margin:0 0 8px; font-family:"IBM Plex Mono",monospace; letter-spacing:.04em;}
+  #ctrlPanel .row{display:flex; align-items:center; justify-content:space-between; padding:5px 0; border-top:1px solid var(--line);}
+  #ctrlPanel .row:first-of-type{border-top:none;}
+  #ctrlPanel .row label{color:var(--txt-dim); cursor:pointer;}
+  #ctrlPanel input[type=range]{width:90px;}
+  #locateBtn, #aftershockBtn, #checklistBtn, #aftershockPlay, #aftershockStop{
+    width:100%; margin-top:10px; background:var(--panel-2); border:1px solid var(--line); color:var(--ink);
+    font-family:"IBM Plex Mono",monospace; text-transform:uppercase; letter-spacing:.05em; font-size:10.5px;
+    padding:8px; border-radius:20px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  #locateBtn:hover, #aftershockBtn:hover, #checklistBtn:hover, #aftershockPlay:hover, #aftershockStop:hover{border-color:var(--fault); color:var(--fault); background:var(--panel);}
+  #locateBtn:disabled, #aftershockBtn:disabled{opacity:.6; cursor:wait;}
+
+  #infoPanel{top:14px; right:14px; width:260px; padding:16px; font-size:12px;}
+  #infoPanel .peis-num{font-family:"IBM Plex Mono",monospace; font-size:38px; color:var(--fault); line-height:1;}
+  #infoPanel .peis-label{font-size:10px; text-transform:uppercase; color:var(--txt-dim); letter-spacing:.08em;}
+  #infoPanel .metric{display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid var(--line); font-size:11.5px;}
+  #infoPanel .metric span:first-child{color:var(--txt-dim);}
+  #infoPanel .hint{color:var(--txt-dim); font-size:11px; line-height:1.5;}
+
+  #legend{bottom:14px; left:14px; padding:10px 14px; font-size:10.5px;}
+  #legend .scale{display:flex; margin-top:6px; border-radius:3px; overflow:hidden;}
+  #legend .scale div{width:26px; height:10px;}
+  #legend .labels{display:flex; justify-content:space-between; margin-top:3px; color:var(--txt-dim); font-size:9.5px; width:182px;}
+
+  .disclaimer{
+    bottom:14px; right:14px; max-width:320px; padding:10px 14px; font-size:10.5px;
+    color:var(--txt-dim); border-left:3px solid var(--fault); line-height:1.5;
+  }
+  .disclaimer b{color:var(--fault);}
+
+  /* ---- 3D VIEW ---- */
+  #view3d{background: radial-gradient(ellipse at 50% 20%, #efe4c9 0%, #d9caa2 70%);}
+  #canvas3d{width:100%; height:100%; display:block;}
+
+  #city3dPanel{top:14px; left:14px; width:280px; padding:14px; font-size:12px;}
+  #city3dPanel h3{font-size:11px; text-transform:uppercase; color:var(--fault); margin:0 0 10px; font-family:"IBM Plex Mono",monospace; letter-spacing:.04em;}
+  #city3dPanel select, #city3dPanel input[type=text]{
+    width:100%; background:var(--panel); border:1px solid var(--line); color:var(--ink);
+    font-family:inherit; font-size:12px; padding:7px 8px; border-radius:4px; margin-bottom:8px;
+  }
+  #city3dPanel button.go{
+    width:100%; background:var(--fault); color:var(--panel); border:none; padding:9px;
+    font-family:"IBM Plex Mono",monospace; text-transform:uppercase; letter-spacing:.06em;
+    font-size:11px; cursor:pointer; border-radius:20px;
+  }
+  #city3dPanel button.go:disabled{background:#c9b28f; cursor:wait;}
+  #city3dPanel .note{color:var(--txt-dim); font-size:10.5px; line-height:1.5; margin-top:8px;}
+  #city3dPanel .row{display:flex; align-items:center; justify-content:space-between; padding:5px 0; border-top:1px solid var(--line); margin-top:6px;}
+  #city3dPanel .row label{color:var(--txt-dim);}
+
+  #status3d{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:650;
+    text-align:center; color:var(--txt-dim); font-family:"IBM Plex Mono",monospace; font-size:12px;
+    pointer-events:none;
+  }
+  #status3d .spin{
+    width:22px;height:22px;border:2px solid var(--line); border-top-color:var(--fault);
+    border-radius:50%; margin:0 auto 10px; animation:spin 1s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  #stats3d{
+    top:14px; right:14px; padding:14px; font-size:11.5px; width:190px;
+  }
+  #stats3d .peis-num{font-family:"IBM Plex Mono",monospace; font-size:32px; color:var(--fault); line-height:1;}
+  #stats3d .row2{display:flex; justify-content:space-between; padding:5px 0; border-top:1px solid var(--line);}
+  #stats3d .row2 span:first-child{color:var(--txt-dim);}
+
+  #legend3d{bottom:14px; left:14px; padding:10px 14px; font-size:10px;}
+  #legend3d .sw{display:flex; align-items:center; gap:6px; margin-top:4px;}
+  #legend3d .dot{width:10px;height:10px;border-radius:2px;}
+  #buildingTooltip{
+    position:absolute; z-index:700; background:rgba(255,252,245,.97); border:1px solid var(--fault);
+    border-radius:4px; padding:8px 12px; font-size:11.5px; pointer-events:none; display:none;
+    font-family:"IBM Plex Mono",monospace; color:var(--ink); white-space:nowrap;
+    box-shadow:0 4px 14px rgba(43,36,24,.18);
+  }
+  #buildingTooltip .t-peis{color:var(--fault); font-weight:600;}
+
+  ::selection{background:var(--fault); color:var(--panel);}
+  a{color:var(--fault);}
+
+  @media (max-width:640px){
+    #ctrlPanel, #infoPanel, #city3dPanel, #stats3d{width:calc(50% - 20px); font-size:11px;}
+    .disclaimer{display:none;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <span class="mark">▲</span>
+      <div>
+        <h1>Handa Ako <span style="color:var(--txt-dim); font-weight:400;">/ West Valley Fault M7.2</span> <span class="badge">Scenario Mw 7.2</span></h1>
+        <div class="sub">Hypothetical scenario · not a prediction · educational visualization</div>
+      </div>
+    </div>
+    <button class="iconbtn" id="infoBtn" title="About PEIS intensity &amp; magnitude">ℹ</button>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-view="map">Nationwide Hazard Map</button>
+    <button data-view="view3d">3D Building Damage — Pick a City</button>
+  </nav>
+
+  <div id="dataNote">
+    <b>Not official data</b>
+    <span>Fault trace, intensity, liquefaction and 3D buildings here are simplified models Claude built for visualization — not PHIVOLCS/DOST datasets. For authoritative hazard maps, use PHIVOLCS GIS Web or <a href="https://hazardhunter.georisk.gov.ph" target="_blank" rel="noopener">HazardHunterPH</a>.</span>
+  </div>
+
+  <main>
+    <!-- ============= MAP VIEW ============= -->
+    <div class="view active" id="mapView">
+      <div id="map"></div>
+
+      <div class="panel" id="ctrlPanel">
+        <h3>Layers</h3>
+        <div class="row"><label><input type="checkbox" id="lyrFault" checked> Fault trace (WVF)</label></div>
+        <div class="row"><label><input type="checkbox" id="lyrIntensity" checked> Modeled intensity field</label></div>
+        <div class="row"><label><input type="checkbox" id="lyrLiquefaction"> Liquefaction (modeled)</label></div>
+        <div class="row"><label><input type="checkbox" id="lyrLandslide"> Landslide susceptibility (modeled)</label></div>
+        <div class="row"><label><input type="checkbox" id="lyrDams"> Dams / downstream flood risk</label></div>
+        <div class="row"><label><input type="checkbox" id="lyrFire"> Fire-following-quake risk</label></div>
+        <div class="row"><label><input type="checkbox" id="lyrBridges"> Bridges at risk</label></div>
+        <div class="row"><label><input type="checkbox" id="lyrEvac"> Evacuation centers</label></div>
+        <div class="row"><label><input type="checkbox" id="lyrCities" checked> Cities / labels</label></div>
+        <div class="row"><label>Opacity</label><input type="range" id="opacitySlider" min="10" max="100" value="65"></div>
+        <button id="locateBtn">◎ Locate me</button>
+        <button id="aftershockBtn" style="margin-top:6px;">⚡ Simulate aftershocks</button>
+        <button id="checklistBtn" style="margin-top:6px;">✔ What to do checklist</button>
+      </div>
+
+      <div class="panel" id="infoPanel">
+        <div class="peis-label">Tap the map</div>
+        <div class="peis-num" id="peisNum">–</div>
+        <div class="hint" id="peisHint">Click anywhere to see modeled shaking intensity at that point.</div>
+        <div class="metric"><span>Distance to fault</span><span id="mDist">–</span></div>
+        <div class="metric"><span>Est. PGA</span><span id="mPGA">–</span></div>
+        <div class="metric"><span>Nearest area</span><span id="mCity">–</span></div>
+        <div class="metric"><span>Coordinates</span><span id="mCoord">–</span></div>
+        <div class="metric"><span>Liquefaction</span><span id="mLiq">–</span></div>
+        <div class="metric"><span>Landslide risk</span><span id="mSlide">–</span></div>
+        <div class="metric"><span>Nearest evac center</span><span id="mEvac">–</span></div>
+      </div>
+
+      <div id="aftershockPanel" class="panel" style="top:14px; left:280px; width:230px; padding:14px; font-size:12px; display:none;">
+        <h3 style="font-size:11px; text-transform:uppercase; color:var(--gold); margin:0 0 8px;">Aftershock sequence</h3>
+        <div id="aftershockLog" style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--txt-dim); max-height:160px; overflow-y:auto; line-height:1.7;">Not started.</div>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button id="aftershockPlay" style="flex:1;">▶ Play</button>
+          <button id="aftershockStop" style="flex:1;">■ Stop</button>
+        </div>
+      </div>
+
+      <div class="panel" id="legend">
+        <div style="color:var(--txt-dim); text-transform:uppercase; letter-spacing:.05em;">PEIS intensity</div>
+        <div class="scale">
+          <div style="background:var(--peis1)"></div><div style="background:var(--peis2)"></div>
+          <div style="background:var(--peis3)"></div><div style="background:var(--peis4)"></div>
+          <div style="background:var(--peis5)"></div><div style="background:var(--peis6)"></div>
+          <div style="background:var(--peis7)"></div>
+        </div>
+        <div class="labels"><span>I</span><span>II</span><span>III</span><span>V</span><span>VII</span><span>IX</span><span>X</span></div>
+        <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--line); display:flex; align-items:center; gap:6px;">
+          <div style="width:10px;height:10px;background:#6b3fa0; border-radius:2px;"></div>
+          <span style="color:var(--txt-dim);">Liquefaction susceptibility</span>
+        </div>
+        <div style="margin-top:6px; display:flex; align-items:center; gap:6px;">
+          <div style="width:10px;height:10px;background:#8a5a2e; border-radius:2px;"></div>
+          <span style="color:var(--txt-dim);">Landslide susceptibility</span>
+        </div>
+        <div style="margin-top:6px; display:flex; align-items:center; gap:6px;">
+          <div style="width:10px;height:10px;background:#2e7fd6; border-radius:50%;"></div>
+          <span style="color:var(--txt-dim);">Dam / downstream flood risk</span>
+        </div>
+        <div style="margin-top:6px; display:flex; align-items:center; gap:6px;">
+          <div style="width:10px;height:10px;background:#e0752e; border-radius:2px;"></div>
+          <span style="color:var(--txt-dim);">Fire-following-quake risk</span>
+        </div>
+        <div style="margin-top:6px; display:flex; align-items:center; gap:6px;">
+          <div style="width:10px;height:10px;background:#e0c93a; border-radius:50%;"></div>
+          <span style="color:var(--txt-dim);">Bridge at risk</span>
+        </div>
+        <div style="margin-top:6px; display:flex; align-items:center; gap:6px;">
+          <div style="width:10px;height:10px;background:#4caf6b; border-radius:50%;"></div>
+          <span style="color:var(--txt-dim);">Evacuation center</span>
+        </div>
+      </div>
+
+      <div class="panel disclaimer">
+        <b>Hypothetical scenario.</b> Fault trace is a simplified centerline approximating the PHIVOLCS-published West Valley Fault route through Bulacan, Rizal, Metro Manila, Laguna and Cavite. Intensity, liquefaction, landslide and dam/flood layers are simplified modeled estimates, not official PHIVOLCS/DOST forecasts. For authoritative data, consult DOST-PHIVOLCS and the National Water Resources Board directly.
+      </div>
+    </div>
+
+    <!-- ============= 3D VIEW ============= -->
+    <div class="view" id="view3dView">
+      <div id="view3d">
+        <canvas id="canvas3d"></canvas>
+        <div id="buildingTooltip"></div>
+      </div>
+
+      <div class="panel" id="city3dPanel">
+        <h3>Choose an area</h3>
+        <select id="citySelect">
+          <option value="">— Select a preset —</option>
+          <optgroup label="Directly on / near the fault">
+            <option value="marikina">Marikina (on-fault, high exposure)</option>
+            <option value="rodriguez">Rodriguez, Rizal</option>
+            <option value="sanmateo">San Mateo, Rizal</option>
+            <option value="sjdm">San Jose del Monte, Bulacan</option>
+            <option value="norzagaray">Norzagaray, Bulacan</option>
+            <option value="cainta">Cainta, Rizal</option>
+            <option value="taytay">Taytay, Rizal</option>
+            <option value="antipolo">Antipolo, Rizal</option>
+          </optgroup>
+          <optgroup label="Metro Manila core">
+            <option value="quezoncity">Quezon City — Fairview area</option>
+            <option value="qcdiliman">Quezon City — Diliman/Katipunan</option>
+            <option value="manila">Manila — general</option>
+            <option value="ermitamalate">Manila — Ermita/Malate</option>
+            <option value="sanjuan">San Juan</option>
+            <option value="mandaluyong">Mandaluyong</option>
+            <option value="ortigas">Ortigas Center</option>
+            <option value="pasig">Pasig</option>
+            <option value="makati">Makati CBD</option>
+            <option value="taguig">Taguig — BGC</option>
+            <option value="pasay">Pasay</option>
+          </optgroup>
+          <optgroup label="North / Caloocan-Malabon-Navotas-Valenzuela">
+            <option value="caloocan">Caloocan</option>
+            <option value="malabon">Malabon</option>
+            <option value="navotas">Navotas</option>
+            <option value="valenzuela">Valenzuela</option>
+          </optgroup>
+          <optgroup label="South — Paranaque, Las Piñas, Muntinlupa, Cavite, Laguna">
+            <option value="paranaque">Parañaque</option>
+            <option value="lasPinas">Las Piñas</option>
+            <option value="muntinlupa">Muntinlupa</option>
+            <option value="bacoor">Bacoor, Cavite</option>
+            <option value="imus">Imus, Cavite</option>
+            <option value="dasmarinas">Dasmariñas, Cavite</option>
+            <option value="carmona">Carmona, Cavite</option>
+            <option value="kawit">Kawit, Cavite</option>
+            <option value="noveleta">Noveleta, Cavite</option>
+            <option value="tagaytay">Tagaytay, Cavite</option>
+            <option value="sta.rosa">Santa Rosa, Laguna</option>
+            <option value="binan">Biñan, Laguna</option>
+            <option value="calamba">Calamba, Laguna</option>
+            <option value="cabuyao">Cabuyao, Laguna</option>
+            <option value="losbanos">Los Baños, Laguna</option>
+          </optgroup>
+          <optgroup label="Eastern Rizal / Laguna Lake towns">
+            <option value="angono">Angono, Rizal</option>
+            <option value="binangonan">Binangonan, Rizal</option>
+            <option value="cardona">Cardona, Rizal</option>
+            <option value="morong">Morong, Rizal</option>
+            <option value="teresa">Teresa, Rizal</option>
+            <option value="tanay">Tanay, Rizal</option>
+            <option value="pililla">Pililla, Rizal</option>
+          </optgroup>
+          <optgroup label="Bulacan">
+            <option value="malolos">Malolos, Bulacan</option>
+            <option value="meycauayan">Meycauayan, Bulacan</option>
+            <option value="marilao">Marilao, Bulacan</option>
+            <option value="santamaria">Santa Maria, Bulacan</option>
+            <option value="angat">Angat, Bulacan</option>
+            <option value="bustos">Bustos, Bulacan</option>
+          </optgroup>
+          <option value="custom">Custom coordinates…</option>
+        </select>
+        <input type="text" id="customCoord" placeholder="lat, lon (e.g. 14.65, 121.10)" style="display:none;">
+        <div class="row"><label>Radius</label>
+          <select id="radiusSelect" style="width:110px; margin:0;">
+            <option value="350">350 m</option>
+            <option value="600" selected>600 m</option>
+            <option value="900">900 m</option>
+          </select>
+        </div>
+        <button class="go" id="loadCityBtn" style="margin-top:10px;">Load 3D buildings</button>
+        <div class="note">Generates a procedural building layout for the chosen area — block pattern, footprint sizes and height mix are tuned per district (e.g. BGC/Makati dense high-rise, Marikina/Rodriguez low-rise residential) — then colors each building by its modeled shaking intensity. This is a representative model, not a survey of actual structures.</div>
+      </div>
+
+      <div id="status3d"></div>
+
+      <div class="panel" id="stats3d" style="display:none;">
+        <div class="peis-label">Area PEIS</div>
+        <div class="peis-num" id="peis3dNum">–</div>
+        <div class="row2"><span>Buildings loaded</span><span id="bCount">–</span></div>
+        <div class="row2"><span>Dist. to fault</span><span id="bDist">–</span></div>
+        <div class="row2"><span>Severe damage risk</span><span id="bSevere">–</span></div>
+        <div class="row2"><span>Est. PGA</span><span id="bPGA">–</span></div>
+      </div>
+
+      <div class="panel" id="legend3d" style="display:none;">
+        <div style="color:var(--txt-dim); text-transform:uppercase; letter-spacing:.05em;">Damage exposure</div>
+        <div class="sw"><div class="dot" style="background:#2f7d5c"></div>Slight</div>
+        <div class="sw"><div class="dot" style="background:#d6c93a"></div>Moderate</div>
+        <div class="sw"><div class="dot" style="background:#e08a1e"></div>Heavy</div>
+        <div class="sw"><div class="dot" style="background:#d94a2b"></div>Very heavy</div>
+        <div class="sw"><div class="dot" style="background:#8c1414"></div>Severe / collapse risk</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="modalOverlay">
+  <div id="modalBox">
+    <button class="modalClose" id="modalCloseBtn">✕</button>
+    <h2>PEIS Intensity &amp; Magnitude Felt Map</h2>
+    <p>Earthquake <b>magnitude</b> (Mw) measures the energy released at the source — one number for the whole event. <b>Intensity</b> (PEIS) measures how strongly shaking is actually felt at a specific place, which varies with distance from the fault, depth, and local soil. A single Mw 7.2 event can register PEIS X near the fault and PEIS III far away — that's what the map's color field shows.</p>
+    <h3>PHIVOLCS Earthquake Intensity Scale (PEIS)</h3>
+    <table>
+      <tr><th></th><th>PEIS</th><th>What's felt</th></tr>
+      <tr><td class="swatch"><span class="swatchbar" style="background:#3d5940"></span></td><td class="rn">I</td><td>Scarcely perceptible — perceptible to people under favorable circumstances.</td></tr>
+      <tr><td class="swatch"><span class="swatchbar" style="background:#4c6b52"></span></td><td class="rn">II</td><td>Slightly felt — felt by few individuals at rest indoors; hanging objects swing slightly.</td></tr>
+      <tr><td class="swatch"><span class="swatchbar" style="background:#8a9a4e"></span></td><td class="rn">III</td><td>Weak — felt by many indoors, few outdoors; vibration like a passing truck.</td></tr>
+      <tr><td class="swatch"><span class="swatchbar" style="background:#c9a24b"></span></td><td class="rn">IV</td><td>Moderately strong — felt generally; dishes/windows rattle, standing vehicles rock.</td></tr>
+      <tr><td class="swatch"><span class="swatchbar" style="background:#c9a24b"></span></td><td class="rn">V</td><td>Strong — most people frightened, walking unsteady; some furniture overturned.</td></tr>
+      <tr><td class="swatch"><span class="swatchbar" style="background:#d3812f"></span></td><td class="rn">VI</td><td>Very strong — some structures damaged; concrete/hollow-block walls cracked.</td></tr>
+      <tr><td class="swatch"><span class="swatchbar" style="background:#d3812f"></span></td><td class="rn">VII</td><td>Destructive — many well-built structures considerably damaged; older buildings heavily damaged.</td></tr>
+      <tr><td class="swatch"><span class="swatchbar" style="background:#c2481f"></span></td><td class="rn">VIII</td><td>Very destructive — significant collapse of poorly-built structures; liquefaction and landslides common.</td></tr>
+      <tr><td class="swatch"><span class="swatchbar" style="background:#9c2b1f"></span></td><td class="rn">IX</td><td>Devastating — total damage to most masonry structures; ground fissures widespread.</td></tr>
+      <tr><td class="swatch"><span class="swatchbar" style="background:#5c1414"></span></td><td class="rn">X</td><td>Completely devastating — practically all structures destroyed; large-scale ground rupture.</td></tr>
+    </table>
+    <h3>Liquefaction (modeled layer)</h3>
+    <p>The purple overlay marks areas where the underlying soil is more likely to temporarily behave like a liquid during strong shaking — typically near rivers, lakeshore, reclaimed land, and low-lying floodplains. This is a simplified proxy based on proximity to known waterways and low-elevation basins, not the official PHIVOLCS liquefaction susceptibility map.</p>
+    <h3>Landslide susceptibility (modeled layer)</h3>
+    <p>The brown overlay marks hilly and mountainous terrain near the fault — the Sierra Madre foothills around Antipolo, Tanay, Rodriguez, Norzagaray and the eastern Rizal towns — where strong shaking is more likely to trigger slope failures. This is a simplified proxy based on known upland terrain, not an official slope-stability or geohazard survey.</p>
+    <h3>Dams / downstream flood risk</h3>
+    <p>Blue markers show major dams near the fault system (Angat, Ipo, La Mesa, Wawa) with an approximate downstream corridor that could face flooding if a dam were structurally compromised by strong shaking. Real dam vulnerability depends on the specific structure's design, age, and engineering assessment — this layer only illustrates which downstream communities sit near these facilities, it is not a dam-failure prediction.</p>
+    <h3>Fire-following-earthquake risk (modeled layer)</h3>
+    <p>Orange overlay over historically dense, informal-settlement-heavy districts (parts of Tondo/Manila, Caloocan, Malabon, Navotas, Payatas/Batasan in QC) where downed electrical lines, ruptured gas lines, and close-packed light materials make post-quake fire spread more likely. This is a general density-based proxy, not a fire-hazard survey.</p>
+    <h3>Bridges at risk</h3>
+    <p>Yellow markers flag major bridges crossing the Marikina and Pasig rivers along or near the fault corridor. These are chokepoints for evacuation and relief — if damaged or closed, they would significantly disrupt movement between the east and west banks.</p>
+    <h3>Evacuation centers</h3>
+    <p>Green markers show a small curated list of well-known public evacuation spaces (schools, gyms, parks) per city, for illustration. This is not the complete or official list — always check your local barangay/city disaster office (LGU-DRRMO) for the actual designated evacuation center nearest you.</p>
+  </div>
+</div>
+
+<div id="checklistOverlay" class="modalLike">
+  <div id="checklistBox" class="modalLikeBox">
+    <button class="modalClose" id="checklistCloseBtn">✕</button>
+    <h2>Bago, Habang, at Pagkatapos ng Lindol</h2>
+    <h3>Bago (Preparedness)</h3>
+    <p>• Ihanda ang go-bag: tubig, pagkain, flashlight, first aid, whistle, extra baterya, mahahalagang dokumento.<br>
+    • Alamin ang pinaka-ligtas na lugar sa bahay/opisina (malayo sa bintana, salamin, mabibigat na kabinet).<br>
+    • Magkaroon ng meeting point ang pamilya kung magkahiwalay kayo pagkatapos ng lindol.<br>
+    • Alamin ang lokasyon ng pinakamalapit na evacuation center at ang emergency shut-off ng gas/kuryente/tubig sa bahay.</p>
+    <h3>Habang (During)</h3>
+    <p>• <b>Duck, Cover, Hold.</b> Yumuko, magtago sa ilalim ng matibay na mesa, hawakan ito hanggang tumigil ang pagyanig.<br>
+    • Kung nasa labas, lumayo sa gusali, poste, at mga wire.<br>
+    • Kung nagmamaneho, huminto sa ligtas na lugar, layo sa tulay/overpass, manatili sa loob ng sasakyan.<br>
+    • Huwag tumakbo papunta sa pintuan o hagdan habang umaalog pa.</p>
+    <h3>Pagkatapos (After)</h3>
+    <p>• Asahan ang aftershocks — maaaring magpatuloy ang mga ito sa loob ng ilang araw o linggo.<br>
+    • Suriin ang sarili at mga kasama para sa injuries bago tumulong sa iba.<br>
+    • Huwag gamitin ang elevator. Suriin ang bahay para sa gas leak o structural damage bago pumasok muli.<br>
+    • Kung malapit ka sa ilog o baybayin, magbantay sa liquefaction o landslide na maaaring sumunod sa malakas na yanig.<br>
+    • Makinig sa opisyal na balita mula sa PHIVOLCS, NDRRMC, at inyong LGU — huwag kumalat ng hindi pa kumpirmadong impormasyon.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================
+   SHARED: attenuation model
+   PGA(g) = 10^(0.55*Mw - 2.5) / (R+20)^1.15  × site amplification
+   R = distance to fault trace (km), Mw = 7.2
+   ============================================================ */
+const MW = 7.2;
+function pgaFromDistance(R_km, amp=1.0){
+  const Rc = Math.max(R_km, 1);
+  const pga = Math.pow(10, 0.55*MW - 2.5) / Math.pow(Rc + 20, 1.15);
+  return pga * amp;
+}
+function pgaToPEIS(pga){
+  // pga in g, rough PHIVOLCS PEIS mapping
+  if(pga < 0.015) return 1;
+  if(pga < 0.03) return 2;
+  if(pga < 0.06) return 3;
+  if(pga < 0.10) return 4;
+  if(pga < 0.20) return 5;
+  if(pga < 0.30) return 6;
+  if(pga < 0.40) return 7;
+  if(pga < 0.55) return 8;
+  if(pga < 0.70) return 9;
+  return 10;
+}
+const PEIS_ROMAN = ["","I","II","III","IV","V","VI","VII","VIII","IX","X"];
+const PEIS_DESC = ["","Scarcely perceptible","Slightly felt","Weak","Moderately strong","Strong",
+  "Very strong","Destructive","Very destructive","Devastating","Completely devastating"];
+const PEIS_COLORS = ["#000","#3d5940","#4c6b52","#8a9a4e","#c9a24b","#c9a24b","#d3812f","#d3812f","#c2481f","#9c2b1f","#5c1414"];
+
+// Simplified West Valley Fault centerline (approx, for visualization only)
+const WVF_TRACE = [
+  [15.02, 121.13],  // Doña Remedios Trinidad, Bulacan (north end approx)
+  [14.90, 121.13],  // Norzagaray
+  [14.79, 121.15],  // San Jose del Monte
+  [14.73, 121.15],  // Rodriguez (Montalban)
+  [14.70, 121.13],  // San Mateo
+  [14.65, 121.11],  // Marikina
+  [14.58, 121.09],  // Pasig / Cainta boundary
+  [14.52, 121.07],  // Taguig
+  [14.45, 121.04],  // Muntinlupa
+  [14.38, 121.03],  // Carmona, Cavite
+  [14.30, 121.02]   // General Mariano Alvarez / Silang, Cavite (south end approx)
+];
+
+function distToSegment(p, a, b){
+  // approximate planar distance in km using equirectangular projection
+  const R = 111.32;
+  const toXY = (pt)=>[ (pt[1]-121.0)*R*Math.cos(14.6*Math.PI/180), (pt[0]-14.6)*R ];
+  const P=toXY(p), A=toXY(a), B=toXY(b);
+  const ABx=B[0]-A[0], ABy=B[1]-A[1];
+  const t = Math.max(0, Math.min(1, ((P[0]-A[0])*ABx+(P[1]-A[1])*ABy)/(ABx*ABx+ABy*ABy||1)));
+  const X=A[0]+t*ABx, Y=A[1]+t*ABy;
+  return Math.hypot(P[0]-X, P[1]-Y);
+}
+function distToFault(lat, lon){
+  let min = Infinity;
+  for(let i=0;i<WVF_TRACE.length-1;i++){
+    const d = distToSegment([lat,lon], WVF_TRACE[i], WVF_TRACE[i+1]);
+    if(d<min) min=d;
+  }
+  return min;
+}
+
+const CITIES = [
+  {name:"Marikina", lat:14.6507, lon:121.1029},
+  {name:"Quezon City", lat:14.6760, lon:121.0437},
+  {name:"Rodriguez", lat:14.7300, lon:121.1500},
+  {name:"San Mateo", lat:14.6969, lon:121.1197},
+  {name:"San Jose del Monte", lat:14.7969, lon:121.0453},
+  {name:"Norzagaray", lat:14.9106, lon:121.0958},
+  {name:"Pasig", lat:14.5764, lon:121.0851},
+  {name:"Taguig / BGC", lat:14.5511, lon:121.0509},
+  {name:"Makati", lat:14.5547, lon:121.0244},
+  {name:"Mandaluyong", lat:14.5794, lon:121.0359},
+  {name:"San Juan", lat:14.6019, lon:121.0355},
+  {name:"Pasay", lat:14.5378, lon:121.0014},
+  {name:"Muntinlupa", lat:14.4081, lon:121.0415},
+  {name:"Parañaque", lat:14.4793, lon:121.0198},
+  {name:"Las Piñas", lat:14.4499, lon:120.9829},
+  {name:"Manila", lat:14.5995, lon:120.9842},
+  {name:"Caloocan", lat:14.6488, lon:120.9803},
+  {name:"Malabon", lat:14.6626, lon:120.9569},
+  {name:"Navotas", lat:14.6667, lon:120.9422},
+  {name:"Valenzuela", lat:14.7011, lon:120.9830},
+  {name:"Cainta", lat:14.5784, lon:121.1224},
+  {name:"Taytay", lat:14.5568, lon:121.1330},
+  {name:"Antipolo", lat:14.5878, lon:121.1760},
+  {name:"Bacoor", lat:14.4599, lon:120.9333},
+  {name:"Imus", lat:14.4297, lon:120.9367},
+  {name:"Dasmariñas", lat:14.3294, lon:120.9367},
+  {name:"Carmona", lat:14.3167, lon:121.0500},
+  {name:"Santa Rosa", lat:14.3122, lon:121.1114},
+  {name:"Biñan", lat:14.3378, lon:121.0808},
+  {name:"Angono", lat:14.5259, lon:121.1530},
+  {name:"Binangonan", lat:14.4649, lon:121.1919},
+  {name:"Cardona", lat:14.4517, lon:121.2394},
+  {name:"Morong", lat:14.5064, lon:121.2333},
+  {name:"Teresa", lat:14.5972, lon:121.2036},
+  {name:"Tanay", lat:14.4967, lon:121.3225},
+  {name:"Pililla", lat:14.4881, lon:121.3053},
+  {name:"Malolos", lat:14.8433, lon:120.8114},
+  {name:"Meycauayan", lat:14.7364, lon:120.9569},
+  {name:"Marilao", lat:14.7575, lon:120.9500},
+  {name:"Santa Maria", lat:14.8167, lon:120.9500},
+  {name:"Angat", lat:14.9275, lon:121.0139},
+  {name:"Bustos", lat:14.9339, lon:120.9558},
+  {name:"Kawit", lat:14.4362, lon:120.9020},
+  {name:"Noveleta", lat:14.4297, lon:120.8794},
+  {name:"Tagaytay", lat:14.1153, lon:120.9622},
+  {name:"Calamba", lat:14.2117, lon:121.1653},
+  {name:"Cabuyao", lat:14.2726, lon:121.1250},
+  {name:"Los Baños", lat:14.1693, lon:121.2417}
+];
+function nearestCity(lat, lon){
+  let best=null, bd=Infinity;
+  for(const c of CITIES){
+    const d = Math.hypot(c.lat-lat, c.lon-lon);
+    if(d<bd){bd=d; best=c;}
+  }
+  return best;
+}
+
+/* ============================================================
+   TAB SWITCHING
+   ============================================================ */
+document.querySelectorAll("nav.tabs button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+    const id = btn.dataset.view === "map" ? "mapView" : "view3dView";
+    document.getElementById(id).classList.add("active");
+    if(btn.dataset.view === "view3d") setTimeout(resize3D, 50);
+  });
+});
+
+/* ============================================================
+   DRAGGABLE PANELS — let the user reposition any overlay panel
+   ============================================================ */
+function makeDraggable(el){
+  el.classList.add('draggable-panel');
+  let dragging=false, startX=0, startY=0, origLeft=0, origTop=0;
+  el.addEventListener('pointerdown', (e)=>{
+    if(e.target.closest('input,select,button,a,textarea,canvas,label')) return;
+    const parentRect = el.offsetParent.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    origLeft = rect.left - parentRect.left;
+    origTop = rect.top - parentRect.top;
+    startX = e.clientX; startY = e.clientY;
+    el.style.left = origLeft+'px';
+    el.style.top = origTop+'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    dragging = true;
+    el.setPointerCapture(e.pointerId);
+    el.style.cursor = 'grabbing';
+  });
+  el.addEventListener('pointermove', (e)=>{
+    if(!dragging) return;
+    const dx = e.clientX-startX, dy = e.clientY-startY;
+    el.style.left = Math.max(0, origLeft+dx)+'px';
+    el.style.top = Math.max(0, origTop+dy)+'px';
+  });
+  function endDrag(){ dragging=false; el.style.cursor='grab'; }
+  el.addEventListener('pointerup', endDrag);
+  el.addEventListener('pointercancel', endDrag);
+}
+document.querySelectorAll('.panel').forEach(makeDraggable);
+
+/* ============================================================
+   LEAFLET MAP
+   ============================================================ */
+const map = L.map('map', {zoomControl:false, attributionControl:false}).setView([14.62, 121.08], 10);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?api_key=eyJhbGciOiJIUzI1NiJ9.eyJhIjoiYWNfMDZjejBkYjciLCJqdGkiOiI4NTdjNjY5MCJ9.gaLcbikigdKX2fZOIdOukkX8CaN79rnyTn6ial8xOyc', {
+  maxZoom: 18, subdomains:'abcd'
+}).addTo(map);
+L.control.zoom({position:'bottomright'}).addTo(map);
+L.control.attribution({position:'bottomright', prefix:false}).addAttribution('© OpenStreetMap, CARTO — Hypothetical scenario').addTo(map);
+
+const faultLine = L.polyline(WVF_TRACE, {color:'#8a3a24', weight:3, opacity:0.95}).addTo(map);
+L.polyline(WVF_TRACE, {color:'#8a3a24', weight:11, opacity:0.12}).addTo(map); // glow
+
+const cityLayer = L.layerGroup().addTo(map);
+CITIES.forEach(c=>{
+  L.circleMarker([c.lat,c.lon], {radius:3, color:'#2b2418', weight:1, fillOpacity:0.9}).addTo(cityLayer);
+  L.marker([c.lat,c.lon], {icon: L.divIcon({className:'', html:`<div style="color:#2b2418;font-size:10px;font-family:'IBM Plex Mono',monospace;transform:translate(6px,-6px); text-shadow:0 0 3px #fffcf5, 0 0 3px #fffcf5;">${c.name}</div>`})}).addTo(cityLayer);
+});
+
+// Modeled intensity field as a grid of colored circles (lightweight heatmap proxy)
+let intensityLayer = L.layerGroup().addTo(map);
+function buildIntensityField(){
+  intensityLayer.clearLayers();
+  const bounds = {latMin:14.05, latMax:15.00, lonMin:120.75, lonMax:121.40};
+  const step = 0.018;
+  for(let lat=bounds.latMin; lat<=bounds.latMax; lat+=step){
+    for(let lon=bounds.lonMin; lon<=bounds.lonMax; lon+=step){
+      const R = distToFault(lat,lon);
+      const amp = 1.15; // mild default site amplification for basin fill
+      const pga = pgaFromDistance(R, amp);
+      const peis = pgaToPEIS(pga);
+      if(peis<2) continue;
+      const cellBounds = [[lat, lon], [lat+step, lon+step]];
+      L.rectangle(cellBounds, {
+        stroke:false, fillColor: PEIS_COLORS[peis], fillOpacity: 0.55
+      }).addTo(intensityLayer);
+    }
+  }
+}
+buildIntensityField();
+
+// Liquefaction susceptibility (modeled): proxy zones near waterways/lake shore/reclaimed land
+const LIQUEFACTION_ZONES = [
+  // [lat, lon, radiusKm, strength 0-1]
+  [14.601, 121.070, 3.0, 0.55], // Pasig River corridor - Manila/Mandaluyong
+  [14.593, 120.975, 3.5, 0.7],  // Manila Bay reclaimed / Roxas Blvd
+  [14.650, 121.103, 2.2, 0.6],  // Marikina River - Marikina
+  [14.662, 120.957, 2.5, 0.65], // Malabon/Navotas tidal flats
+  [14.667, 120.942, 2.0, 0.7],  // Navotas coastal
+  [14.701, 120.983, 2.3, 0.55], // Valenzuela lowlands
+  [14.538, 121.001, 2.5, 0.6],  // Pasay/Baclaran reclaimed coast
+  [14.408, 121.042, 3.0, 0.6],  // Muntinlupa - Laguna lakeshore
+  [14.465, 121.192, 3.2, 0.65], // Binangonan - Laguna lakeshore
+  [14.452, 121.239, 2.6, 0.6],  // Cardona - Laguna lakeshore
+  [14.506, 121.233, 2.6, 0.55], // Morong - Laguna lakeshore
+  [14.212, 121.165, 3.0, 0.55], // Calamba - Laguna lakeshore
+  [14.169, 121.242, 2.4, 0.5],  // Los Baños - Laguna lakeshore
+  [14.436, 120.902, 2.2, 0.6],  // Kawit/Noveleta - Manila Bay coast
+  [14.577, 121.122, 1.8, 0.4],  // Cainta lowlands
+  [14.557, 121.133, 1.8, 0.4],  // Taytay lowlands
+];
+function liquefactionStrength(lat, lon){
+  let max = 0;
+  for(const [zLat, zLon, r, s] of LIQUEFACTION_ZONES){
+    const d = Math.hypot((lat-zLat)*111, (lon-zLon)*111*Math.cos(zLat*Math.PI/180));
+    if(d < r){
+      const falloff = 1 - d/r;
+      max = Math.max(max, s*falloff);
+    }
+  }
+  return max; // 0..~1
+}
+let liquefactionLayer = L.layerGroup();
+function buildLiquefactionField(){
+  liquefactionLayer.clearLayers();
+  const bounds = {latMin:14.05, latMax:15.00, lonMin:120.75, lonMax:121.40};
+  const step = 0.02;
+  for(let lat=bounds.latMin; lat<=bounds.latMax; lat+=step){
+    for(let lon=bounds.lonMin; lon<=bounds.lonMax; lon+=step){
+      const s = liquefactionStrength(lat, lon);
+      if(s < 0.08) continue;
+      const alpha = Math.min(0.6, 0.15 + s*0.5);
+      L.rectangle([[lat,lon],[lat+step,lon+step]], {
+        stroke:false, fillColor:'#6b3fa0', fillOpacity: alpha
+      }).addTo(liquefactionLayer);
+    }
+  }
+}
+buildLiquefactionField();
+document.getElementById('lyrLiquefaction').addEventListener('change', e=>{
+  if(e.target.checked){ liquefactionLayer.addTo(map);} else { map.removeLayer(liquefactionLayer); }
+});
+
+// Landslide susceptibility (modeled): proxy zones over known hilly/upland terrain near the fault
+const LANDSLIDE_ZONES = [
+  // [lat, lon, radiusKm, strength 0-1]
+  [14.588, 121.176, 4.5, 0.65], // Antipolo uplands
+  [14.497, 121.323, 4.0, 0.7],  // Tanay foothills
+  [14.488, 121.305, 3.0, 0.6],  // Pililla foothills
+  [14.730, 121.150, 4.5, 0.7],  // Rodriguez / Sierra Madre foothills
+  [14.911, 121.096, 4.0, 0.6],  // Norzagaray uplands
+  [14.928, 121.014, 3.5, 0.55], // Angat uplands
+  [14.526, 121.153, 2.5, 0.4],  // Angono hills
+  [14.507, 121.233, 2.8, 0.45], // Morong hills
+  [14.597, 121.204, 2.5, 0.4],  // Teresa hills
+  [14.115, 120.962, 3.5, 0.5],  // Tagaytay ridge
+];
+function landslideStrength(lat, lon){
+  let max = 0;
+  for(const [zLat, zLon, r, s] of LANDSLIDE_ZONES){
+    const d = Math.hypot((lat-zLat)*111, (lon-zLon)*111*Math.cos(zLat*Math.PI/180));
+    if(d < r){
+      const falloff = 1 - d/r;
+      max = Math.max(max, s*falloff);
+    }
+  }
+  return max;
+}
+let landslideLayer = L.layerGroup();
+function buildLandslideField(){
+  landslideLayer.clearLayers();
+  const bounds = {latMin:14.05, latMax:15.00, lonMin:120.75, lonMax:121.40};
+  const step = 0.02;
+  for(let lat=bounds.latMin; lat<=bounds.latMax; lat+=step){
+    for(let lon=bounds.lonMin; lon<=bounds.lonMax; lon+=step){
+      const s = landslideStrength(lat, lon);
+      if(s < 0.08) continue;
+      const alpha = Math.min(0.55, 0.12 + s*0.45);
+      L.rectangle([[lat,lon],[lat+step,lon+step]], {
+        stroke:false, fillColor:'#8a5a2e', fillOpacity: alpha
+      }).addTo(landslideLayer);
+    }
+  }
+}
+buildLandslideField();
+document.getElementById('lyrLandslide').addEventListener('change', e=>{
+  if(e.target.checked){ landslideLayer.addTo(map);} else { map.removeLayer(landslideLayer); }
+});
+
+// Dams and approximate downstream flood corridors
+const DAMS = [
+  {name:"Angat Dam", lat:14.9294, lon:121.1467, downstream:[[14.929,121.147],[14.90,121.08],[14.84,120.95],[14.79,120.90],[14.74,120.87]], corridorKm:1.4},
+  {name:"Ipo Dam", lat:14.8867, lon:121.1197, downstream:[[14.887,121.120],[14.86,121.02],[14.80,120.95],[14.74,120.90]], corridorKm:1.1},
+  {name:"La Mesa Dam", lat:14.7378, lon:121.0700, downstream:[[14.738,121.070],[14.71,121.05],[14.68,121.03],[14.65,121.01]], corridorKm:1.0},
+  {name:"Wawa Dam", lat:14.6486, lon:121.2131, downstream:[[14.649,121.213],[14.66,121.16],[14.65,121.11],[14.65,121.06]], corridorKm:0.9},
+];
+let damLayer = L.layerGroup();
+function buildDamLayer(){
+  damLayer.clearLayers();
+  for(const dam of DAMS){
+    L.circleMarker([dam.lat, dam.lon], {
+      radius:7, color:'#3a2f1e', weight:1.5, fillColor:'#2e7fd6', fillOpacity:0.95
+    }).bindTooltip(dam.name, {permanent:false, direction:'top'}).addTo(damLayer);
+    L.marker([dam.lat,dam.lon], {icon: L.divIcon({className:'', html:`<div style="color:#1f4a75;font-size:10px;font-family:'IBM Plex Mono',monospace;transform:translate(8px,-4px); text-shadow:0 0 3px #fffcf5, 0 0 3px #fffcf5;">${dam.name}</div>`})}).addTo(damLayer);
+    L.polyline(dam.downstream, {color:'#2e7fd6', weight:dam.corridorKm*14, opacity:0.18, lineCap:'round'}).addTo(damLayer);
+    L.polyline(dam.downstream, {color:'#6fa8dc', weight:2, opacity:0.6, dashArray:'4,5'}).addTo(damLayer);
+  }
+}
+buildDamLayer();
+document.getElementById('lyrDams').addEventListener('change', e=>{
+  if(e.target.checked){ damLayer.addTo(map);} else { map.removeLayer(damLayer); }
+});
+
+// Fire-following-earthquake risk (modeled): proxy over dense informal-settlement-heavy districts
+const FIRE_ZONES = [
+  [14.620, 120.968, 2.8, 0.7],  // Tondo, Manila
+  [14.658, 120.983, 2.6, 0.6],  // Caloocan (north)
+  [14.662, 120.957, 2.2, 0.6],  // Malabon
+  [14.667, 120.942, 1.8, 0.55], // Navotas
+  [14.712, 121.100, 2.4, 0.55], // Payatas / Batasan, QC
+  [14.660, 121.050, 2.0, 0.4],  // Barangka / inner Marikina-QC border
+  [14.554, 121.058, 1.8, 0.35], // Pinagbuhatan, Pasig
+  [14.523, 121.055, 1.6, 0.35], // Lower Bicutan, Taguig
+];
+function fireRiskStrength(lat, lon){
+  let max = 0;
+  for(const [zLat, zLon, r, s] of FIRE_ZONES){
+    const d = Math.hypot((lat-zLat)*111, (lon-zLon)*111*Math.cos(zLat*Math.PI/180));
+    if(d < r){ max = Math.max(max, s*(1-d/r)); }
+  }
+  return max;
+}
+let fireLayer = L.layerGroup();
+function buildFireField(){
+  fireLayer.clearLayers();
+  const bounds = {latMin:14.05, latMax:15.00, lonMin:120.75, lonMax:121.40};
+  const step = 0.02;
+  for(let lat=bounds.latMin; lat<=bounds.latMax; lat+=step){
+    for(let lon=bounds.lonMin; lon<=bounds.lonMax; lon+=step){
+      const s = fireRiskStrength(lat, lon);
+      if(s < 0.08) continue;
+      const alpha = Math.min(0.5, 0.12 + s*0.4);
+      L.rectangle([[lat,lon],[lat+step,lon+step]], {stroke:false, fillColor:'#e0752e', fillOpacity: alpha}).addTo(fireLayer);
+    }
+  }
+}
+buildFireField();
+document.getElementById('lyrFire').addEventListener('change', e=>{
+  if(e.target.checked){ fireLayer.addTo(map);} else { map.removeLayer(fireLayer); }
+});
+
+// Bridges at risk — major crossings of the Marikina/Pasig rivers near the fault corridor
+const BRIDGES = [
+  {name:"Marcos Highway Bridge", lat:14.6389, lon:121.0983},
+  {name:"Marikina Bridge (Sto. Niño)", lat:14.6339, lon:121.0958},
+  {name:"C5 / Bagong Ilog Bridge", lat:14.5711, lon:121.0653},
+  {name:"Guadalupe Bridge (EDSA)", lat:14.5686, lon:121.0472},
+  {name:"Rosario Bridge (Pasig)", lat:14.5844, lon:121.1067},
+  {name:"Nangka Bridge (Marikina)", lat:14.6764, lon:121.1097},
+  {name:"Napindan Bridge", lat:14.5375, lon:121.0917},
+];
+let bridgeLayer = L.layerGroup();
+function buildBridgeLayer(){
+  bridgeLayer.clearLayers();
+  for(const b of BRIDGES){
+    L.circleMarker([b.lat,b.lon], {radius:6, color:'#3a2f1e', weight:1.5, fillColor:'#e0c93a', fillOpacity:0.95})
+      .bindTooltip(b.name, {direction:'top'}).addTo(bridgeLayer);
+  }
+}
+buildBridgeLayer();
+document.getElementById('lyrBridges').addEventListener('change', e=>{
+  if(e.target.checked){ bridgeLayer.addTo(map);} else { map.removeLayer(bridgeLayer); }
+});
+
+// Evacuation centers — small curated illustrative list (not official/complete)
+const EVAC_CENTERS = [
+  {name:"Marikina Sports Center", lat:14.6408, lon:121.0973},
+  {name:"Amoranto Sports Complex, QC", lat:14.6297, lon:121.0053},
+  {name:"Ultra (PhilSports Complex), Pasig", lat:14.5822, lon:121.0714},
+  {name:"Rizal Memorial Sports Complex, Manila", lat:14.5619, lon:120.9967},
+  {name:"Taguig City Astrodome", lat:14.5236, lon:121.0708},
+  {name:"Muntinlupa Sports Complex", lat:14.3822, lon:121.0464},
+  {name:"Caloocan Sports Complex", lat:14.6547, lon:120.9836},
+  {name:"Cavite Sports Complex, Trece Martires", lat:14.2822, lon:120.8664},
+  {name:"Laguna Sports Complex, Sta. Cruz", lat:14.2814, lon:121.4139},
+  {name:"Bulacan Capitol Grounds, Malolos", lat:14.8461, lon:120.8144},
+  {name:"Antipolo City Sports Complex", lat:14.5842, lon:121.1764},
+  {name:"Rodriguez Sports Complex", lat:14.7267, lon:121.1522},
+];
+let evacLayer = L.layerGroup();
+function buildEvacLayer(){
+  evacLayer.clearLayers();
+  for(const ev of EVAC_CENTERS){
+    L.circleMarker([ev.lat,ev.lon], {radius:6, color:'#3a2f1e', weight:1.5, fillColor:'#4caf6b', fillOpacity:0.95})
+      .bindTooltip(ev.name, {direction:'top'}).addTo(evacLayer);
+  }
+}
+buildEvacLayer();
+document.getElementById('lyrEvac').addEventListener('change', e=>{
+  if(e.target.checked){ evacLayer.addTo(map);} else { map.removeLayer(evacLayer); }
+});
+function nearestEvac(lat, lon){
+  let best=null, bd=Infinity;
+  for(const ev of EVAC_CENTERS){
+    const d = Math.hypot((lat-ev.lat)*111, (lon-ev.lon)*111*Math.cos(lat*Math.PI/180));
+    if(d<bd){bd=d; best=ev;}
+  }
+  return best ? `${best.name} (${bd.toFixed(1)} km)` : '—';
+}
+
+document.getElementById('lyrFault').addEventListener('change', e=>{
+  if(e.target.checked){ faultLine.addTo(map);} else { map.removeLayer(faultLine); }
+});
+document.getElementById('lyrIntensity').addEventListener('change', e=>{
+  if(e.target.checked){ intensityLayer.addTo(map);} else { map.removeLayer(intensityLayer); }
+});
+document.getElementById('lyrCities').addEventListener('change', e=>{
+  if(e.target.checked){ cityLayer.addTo(map);} else { map.removeLayer(cityLayer); }
+});
+document.getElementById('opacitySlider').addEventListener('input', e=>{
+  const op = e.target.value/100;
+  intensityLayer.eachLayer(l=>l.setStyle({fillOpacity:op}));
+});
+
+let clickMarker = null;
+function liqLabel(s){
+  if(s < 0.08) return 'Low';
+  if(s < 0.3) return 'Moderate';
+  if(s < 0.55) return 'High';
+  return 'Very high';
+}
+function analyzePoint(lat, lng){
+  const R = distToFault(lat, lng);
+  const amp = 1.15;
+  const pga = pgaFromDistance(R, amp);
+  const peis = pgaToPEIS(pga);
+  const city = nearestCity(lat,lng);
+  const liq = liquefactionStrength(lat, lng);
+
+  document.getElementById('peisNum').textContent = PEIS_ROMAN[peis];
+  document.getElementById('peisHint').textContent = `${PEIS_DESC[peis]} shaking (modeled).`;
+  document.getElementById('mDist').textContent = R.toFixed(2)+' km';
+  document.getElementById('mPGA').textContent = pga.toFixed(3)+' g';
+  document.getElementById('mCity').textContent = city ? city.name : '—';
+  document.getElementById('mCoord').textContent = lat.toFixed(4)+', '+lng.toFixed(4);
+  document.getElementById('mLiq').textContent = liqLabel(liq);
+  document.getElementById('mSlide').textContent = liqLabel(landslideStrength(lat,lng));
+  document.getElementById('mEvac').textContent = nearestEvac(lat,lng);
+
+  if(clickMarker) map.removeLayer(clickMarker);
+  clickMarker = L.circleMarker([lat,lng], {radius:7, color:'#3a2f1e', weight:2, fillColor:PEIS_COLORS[peis], fillOpacity:0.9}).addTo(map);
+}
+map.on('click', (e)=> analyzePoint(e.latlng.lat, e.latlng.lng));
+
+// Locate me
+document.getElementById('locateBtn').addEventListener('click', ()=>{
+  const btn = document.getElementById('locateBtn');
+  if(!navigator.geolocation){ alert('Geolocation is not supported by this browser.'); return; }
+  btn.disabled = true; btn.textContent = '◎ Locating…';
+  navigator.geolocation.getCurrentPosition(
+    (pos)=>{
+      const {latitude, longitude} = pos.coords;
+      map.setView([latitude, longitude], 13);
+      analyzePoint(latitude, longitude);
+      btn.disabled = false; btn.textContent = '◎ Locate me';
+    },
+    (err)=>{
+      alert('Could not get your location: ' + err.message);
+      btn.disabled = false; btn.textContent = '◎ Locate me';
+    },
+    {enableHighAccuracy:true, timeout:10000}
+  );
+});
+
+// Info modal
+document.getElementById('infoBtn').addEventListener('click', ()=>{
+  document.getElementById('modalOverlay').classList.add('open');
+});
+document.getElementById('modalCloseBtn').addEventListener('click', ()=>{
+  document.getElementById('modalOverlay').classList.remove('open');
+});
+document.getElementById('modalOverlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'modalOverlay') document.getElementById('modalOverlay').classList.remove('open');
+});
+
+// Checklist modal
+document.getElementById('checklistBtn').addEventListener('click', ()=>{
+  document.getElementById('checklistOverlay').classList.add('open');
+});
+document.getElementById('checklistCloseBtn').addEventListener('click', ()=>{
+  document.getElementById('checklistOverlay').classList.remove('open');
+});
+document.getElementById('checklistOverlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'checklistOverlay') document.getElementById('checklistOverlay').classList.remove('open');
+});
+
+/* ============================================================
+   AFTERSHOCK SEQUENCE SIMULATOR
+   Generates a decaying sequence of aftershocks along the fault
+   (Omori-law-style decay in time, random epicenters along trace,
+   magnitudes decreasing from the mainshock). Illustrative only.
+   ============================================================ */
+let aftershockTimer = null;
+let aftershockMarkers = [];
+let aftershockSeq = [];
+let aftershockIdx = 0;
+
+function generateAftershockSequence(){
+  const seq = [];
+  let mag = 6.0; // first aftershock well below the Mw 7.2 mainshock
+  let count = 10 + Math.floor(Math.random()*6);
+  for(let i=0;i<count;i++){
+    const t = Math.round(Math.pow(i+1, 1.6) * (2 + Math.random()*3)); // minutes since mainshock, Omori-like spacing
+    const along = Math.random();
+    const idx = along*(WVF_TRACE.length-1);
+    const i0 = Math.floor(idx), frac = idx-i0;
+    const a = WVF_TRACE[i0], b = WVF_TRACE[Math.min(i0+1, WVF_TRACE.length-1)];
+    const lat = a[0] + (b[0]-a[0])*frac + (Math.random()-0.5)*0.05;
+    const lon = a[1] + (b[1]-a[1])*frac + (Math.random()-0.5)*0.05;
+    const m = Math.max(2.5, mag - i*0.28 + (Math.random()-0.5)*0.4);
+    seq.push({t, lat, lon, m: Math.round(m*10)/10});
+  }
+  return seq.sort((x,y)=>x.t-y.t);
+}
+
+function clearAftershocks(){
+  aftershockMarkers.forEach(m=>map.removeLayer(m));
+  aftershockMarkers = [];
+  if(aftershockTimer){ clearInterval(aftershockTimer); aftershockTimer = null; }
+}
+
+document.getElementById('aftershockBtn').addEventListener('click', ()=>{
+  const panel = document.getElementById('aftershockPanel');
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+});
+
+document.getElementById('aftershockPlay').addEventListener('click', ()=>{
+  clearAftershocks();
+  aftershockSeq = generateAftershockSequence();
+  aftershockIdx = 0;
+  const log = document.getElementById('aftershockLog');
+  log.innerHTML = 'Mainshock Mw 7.2 · t+0 min<br>';
+  const btn = document.getElementById('aftershockBtn');
+  btn.disabled = true;
+
+  aftershockTimer = setInterval(()=>{
+    if(aftershockIdx >= aftershockSeq.length){
+      clearInterval(aftershockTimer); aftershockTimer = null;
+      btn.disabled = false;
+      log.innerHTML += '<span style="color:var(--gold);">Sequence complete.</span>';
+      return;
+    }
+    const ev = aftershockSeq[aftershockIdx++];
+    const radius = 4000 + ev.m*3500;
+    const circle = L.circle([ev.lat, ev.lon], {
+      radius, color:'#3a2f1e', weight:1, fillColor:'#8a3a24', fillOpacity:0.35
+    }).addTo(map);
+    aftershockMarkers.push(circle);
+    // fade the ripple out
+    setTimeout(()=>{
+      if(map.hasLayer(circle)) circle.setStyle({fillOpacity:0.08, opacity:0.25});
+    }, 900);
+    log.innerHTML += `Mw ${ev.m.toFixed(1)} · t+${ev.t} min<br>`;
+    log.scrollTop = log.scrollHeight;
+  }, 700);
+});
+
+document.getElementById('aftershockStop').addEventListener('click', ()=>{
+  clearAftershocks();
+  document.getElementById('aftershockBtn').disabled = false;
+  document.getElementById('aftershockLog').innerHTML = 'Stopped.';
+});
+
+
+
+/* ============================================================
+   3D VIEW — Three.js + OSM Overpass buildings
+   ============================================================ */
+// profile: block = street grid cell size (m), coverage = fraction of block built on,
+// hMin/hMax = building height range (m), hiRiseChance = chance a building is a tower, setback jitter
+const CITY_PRESETS = {
+  marikina:{lat:14.6507, lon:121.1029, profile:{block:34, coverage:0.62, hMin:4, hMax:11, tower:0.02, towerH:[24,40]}},
+  rodriguez:{lat:14.7300, lon:121.1500, profile:{block:38, coverage:0.5, hMin:3.5, hMax:9, tower:0.01, towerH:[20,30]}},
+  sanmateo:{lat:14.6969, lon:121.1197, profile:{block:36, coverage:0.5, hMin:3.5, hMax:9, tower:0.01, towerH:[20,30]}},
+  sjdm:{lat:14.7969, lon:121.0453, profile:{block:36, coverage:0.5, hMin:3.5, hMax:9, tower:0.01, towerH:[20,32]}},
+  norzagaray:{lat:14.9106, lon:121.0958, profile:{block:44, coverage:0.35, hMin:3, hMax:7, tower:0.0, towerH:[16,24]}},
+  quezoncity:{lat:14.7000, lon:121.0620, profile:{block:36, coverage:0.58, hMin:4, hMax:14, tower:0.05, towerH:[28,55]}},
+  qcdiliman:{lat:14.6535, lon:121.0685, profile:{block:38, coverage:0.5, hMin:4, hMax:12, tower:0.03, towerH:[26,45]}},
+  manila:{lat:14.5995, lon:120.9842, profile:{block:30, coverage:0.72, hMin:5, hMax:16, tower:0.1, towerH:[30,70]}},
+  ermitamalate:{lat:14.5764, lon:120.9836, profile:{block:32, coverage:0.68, hMin:6, hMax:20, tower:0.15, towerH:[35,90]}},
+  makati:{lat:14.5547, lon:121.0244, profile:{block:44, coverage:0.7, hMin:9, hMax:30, tower:0.35, towerH:[60,180]}},
+  taguig:{lat:14.5511, lon:121.0509, profile:{block:50, coverage:0.62, hMin:8, hMax:26, tower:0.3, towerH:[55,160]}},
+  pasig:{lat:14.5764, lon:121.0851, profile:{block:36, coverage:0.6, hMin:4, hMax:16, tower:0.08, towerH:[26,60]}},
+  ortigas:{lat:14.5866, lon:121.0614, profile:{block:42, coverage:0.66, hMin:8, hMax:24, tower:0.25, towerH:[50,140]}},
+  mandaluyong:{lat:14.5794, lon:121.0359, profile:{block:34, coverage:0.62, hMin:5, hMax:18, tower:0.12, towerH:[30,80]}},
+  sanjuan:{lat:14.6019, lon:121.0355, profile:{block:32, coverage:0.6, hMin:4, hMax:12, tower:0.04, towerH:[24,45]}},
+  pasay:{lat:14.5378, lon:121.0014, profile:{block:34, coverage:0.6, hMin:4, hMax:16, tower:0.1, towerH:[30,80]}},
+  paranaque:{lat:14.4793, lon:121.0198, profile:{block:36, coverage:0.55, hMin:4, hMax:12, tower:0.05, towerH:[26,55]}},
+  lasPinas:{lat:14.4499, lon:120.9829, profile:{block:36, coverage:0.5, hMin:4, hMax:10, tower:0.02, towerH:[22,40]}},
+  muntinlupa:{lat:14.4081, lon:121.0415, profile:{block:38, coverage:0.55, hMin:4, hMax:12, tower:0.03, towerH:[22,40]}},
+  caloocan:{lat:14.6488, lon:120.9803, profile:{block:32, coverage:0.55, hMin:3.5, hMax:9, tower:0.01, towerH:[20,32]}},
+  malabon:{lat:14.6626, lon:120.9569, profile:{block:30, coverage:0.55, hMin:3.5, hMax:8, tower:0.01, towerH:[18,28]}},
+  navotas:{lat:14.6667, lon:120.9422, profile:{block:28, coverage:0.55, hMin:3.5, hMax:8, tower:0.0, towerH:[16,24]}},
+  valenzuela:{lat:14.7011, lon:120.9830, profile:{block:34, coverage:0.5, hMin:4, hMax:10, tower:0.02, towerH:[22,38]}},
+  cainta:{lat:14.5784, lon:121.1224, profile:{block:34, coverage:0.5, hMin:3.5, hMax:9, tower:0.01, towerH:[20,32]}},
+  taytay:{lat:14.5568, lon:121.1330, profile:{block:32, coverage:0.5, hMin:3.5, hMax:9, tower:0.01, towerH:[18,30]}},
+  antipolo:{lat:14.5878, lon:121.1760, profile:{block:38, coverage:0.42, hMin:3.5, hMax:9, tower:0.01, towerH:[18,30]}},
+  bacoor:{lat:14.4599, lon:120.9333, profile:{block:36, coverage:0.5, hMin:3.5, hMax:9, tower:0.01, towerH:[20,32]}},
+  imus:{lat:14.4297, lon:120.9367, profile:{block:36, coverage:0.48, hMin:3.5, hMax:9, tower:0.01, towerH:[18,30]}},
+  dasmarinas:{lat:14.3294, lon:120.9367, profile:{block:38, coverage:0.45, hMin:3.5, hMax:9, tower:0.01, towerH:[18,30]}},
+  carmona:{lat:14.3167, lon:121.0500, profile:{block:40, coverage:0.4, hMin:3.5, hMax:8, tower:0.0, towerH:[16,26]}},
+  "sta.rosa":{lat:14.3122, lon:121.1114, profile:{block:40, coverage:0.42, hMin:3.5, hMax:9, tower:0.01, towerH:[18,30]}},
+  binan:{lat:14.3378, lon:121.0808, profile:{block:38, coverage:0.42, hMin:3.5, hMax:9, tower:0.01, towerH:[18,28]}},
+  angono:{lat:14.5259, lon:121.1530, profile:{block:34, coverage:0.4, hMin:3.5, hMax:8, tower:0.0, towerH:[16,24]}},
+  binangonan:{lat:14.4649, lon:121.1919, profile:{block:36, coverage:0.38, hMin:3.5, hMax:8, tower:0.0, towerH:[16,24]}},
+  cardona:{lat:14.4517, lon:121.2394, profile:{block:36, coverage:0.32, hMin:3, hMax:7, tower:0.0, towerH:[14,20]}},
+  morong:{lat:14.5064, lon:121.2333, profile:{block:36, coverage:0.32, hMin:3, hMax:7, tower:0.0, towerH:[14,20]}},
+  teresa:{lat:14.5972, lon:121.2036, profile:{block:36, coverage:0.32, hMin:3, hMax:7, tower:0.0, towerH:[14,20]}},
+  angat:{lat:14.9275, lon:121.0139, profile:{block:40, coverage:0.32, hMin:3, hMax:7, tower:0.0, towerH:[14,20]}},
+  bustos:{lat:14.9339, lon:120.9558, profile:{block:40, coverage:0.32, hMin:3, hMax:7, tower:0.0, towerH:[14,20]}},
+  malolos:{lat:14.8433, lon:120.8114, profile:{block:38, coverage:0.42, hMin:3.5, hMax:9, tower:0.01, towerH:[18,28]}},
+  meycauayan:{lat:14.7364, lon:120.9569, profile:{block:34, coverage:0.5, hMin:3.5, hMax:9, tower:0.01, towerH:[20,32]}},
+  marilao:{lat:14.7575, lon:120.9500, profile:{block:34, coverage:0.46, hMin:3.5, hMax:8, tower:0.0, towerH:[18,26]}},
+  santamaria:{lat:14.8167, lon:120.9500, profile:{block:38, coverage:0.35, hMin:3, hMax:7, tower:0.0, towerH:[14,22]}},
+  tanay:{lat:14.4967, lon:121.3225, profile:{block:36, coverage:0.28, hMin:3, hMax:6, tower:0.0, towerH:[12,18]}},
+  pililla:{lat:14.4881, lon:121.3053, profile:{block:36, coverage:0.28, hMin:3, hMax:6, tower:0.0, towerH:[12,18]}},
+  kawit:{lat:14.4362, lon:120.9020, profile:{block:32, coverage:0.5, hMin:3.5, hMax:8, tower:0.0, towerH:[16,26]}},
+  noveleta:{lat:14.4297, lon:120.8794, profile:{block:32, coverage:0.5, hMin:3.5, hMax:8, tower:0.0, towerH:[16,26]}},
+  tagaytay:{lat:14.1153, lon:120.9622, profile:{block:38, coverage:0.35, hMin:3.5, hMax:8, tower:0.02, towerH:[18,30]}},
+  calamba:{lat:14.2117, lon:121.1653, profile:{block:38, coverage:0.44, hMin:3.5, hMax:9, tower:0.01, towerH:[18,30]}},
+  cabuyao:{lat:14.2726, lon:121.1250, profile:{block:36, coverage:0.44, hMin:3.5, hMax:9, tower:0.01, towerH:[18,28]}},
+  losbanos:{lat:14.1693, lon:121.2417, profile:{block:36, coverage:0.36, hMin:3, hMax:7, tower:0.0, towerH:[14,20]}}
+};
+const DEFAULT_PROFILE = {block:36, coverage:0.55, hMin:4, hMax:12, tower:0.03, towerH:[22,40]};
+
+document.getElementById('citySelect').addEventListener('change', (e)=>{
+  document.getElementById('customCoord').style.display = e.target.value==='custom' ? 'block' : 'none';
+});
+
+let renderer3d, scene3d, camera3d, controlsState = {}, buildingMeshes = [];
+const raycaster3d = new THREE.Raycaster();
+function pickBuilding(e){
+  if(!renderer3d || !buildingMeshes.length) return;
+  const canvas = document.getElementById('canvas3d');
+  const rect = canvas.getBoundingClientRect();
+  const tooltip = document.getElementById('buildingTooltip');
+  if(e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom){
+    tooltip.style.display = 'none'; return;
+  }
+  const mouse = new THREE.Vector2(
+    ((e.clientX-rect.left)/rect.width)*2 - 1,
+    -((e.clientY-rect.top)/rect.height)*2 + 1
+  );
+  raycaster3d.setFromCamera(mouse, camera3d);
+  const hits = raycaster3d.intersectObjects(buildingMeshes);
+  if(hits.length){
+    const d = hits[0].object.userData;
+    tooltip.innerHTML = `<span class="t-peis">PEIS ${PEIS_ROMAN[d.peis]}</span> · ${PEIS_DESC[d.peis]}<br>Height ~${d.height} m · Est. PGA ${d.pga} g${d.isTower ? ' · Tower' : ''}`;
+    tooltip.style.left = (e.clientX-rect.left+14)+'px';
+    tooltip.style.top = (e.clientY-rect.top+14)+'px';
+    tooltip.style.display = 'block';
+  } else {
+    tooltip.style.display = 'none';
+  }
+}
+function initThree(){
+  const canvas = document.getElementById('canvas3d');
+  renderer3d = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
+  renderer3d.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  scene3d = new THREE.Scene();
+  scene3d.background = new THREE.Color(0x151210);
+  scene3d.fog = new THREE.Fog(0x151210, 200, 1600);
+
+  camera3d = new THREE.PerspectiveCamera(55, 1, 1, 5000);
+  camera3d.position.set(300, 260, 300);
+
+  const hemi = new THREE.HemisphereLight(0xffe8c0, 0x201a14, 0.9);
+  scene3d.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffd9a0, 1.1);
+  sun.position.set(400, 600, 200);
+  scene3d.add(sun);
+
+  const grid = new THREE.GridHelper(3000, 60, 0x3a352c, 0x241f19);
+  scene3d.add(grid);
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(4000,4000),
+    new THREE.MeshStandardMaterial({color:0x1a1613, roughness:1})
+  );
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -0.5;
+  scene3d.add(ground);
+
+  // fault plane marker (a glowing wall) placed via animate() using state.faultBearingLine
+  resize3D();
+  animate3D();
+
+  // orbit-ish manual controls
+  let dragging=false, lastX=0, lastY=0, downX=0, downY=0;
+  let theta = Math.PI/4, phi = 1.0, radius = 420, target = new THREE.Vector3(0,20,0);
+  controlsState = {theta, phi, radius, target};
+  function updateCam(){
+    const {theta,phi,radius,target} = controlsState;
+    camera3d.position.set(
+      target.x + radius*Math.sin(phi)*Math.cos(theta),
+      target.y + radius*Math.cos(phi),
+      target.z + radius*Math.sin(phi)*Math.sin(theta)
+    );
+    camera3d.lookAt(target);
+  }
+  updateCam();
+  canvas.addEventListener('pointerdown', e=>{dragging=true; lastX=e.clientX; lastY=e.clientY; downX=e.clientX; downY=e.clientY;});
+  window.addEventListener('pointerup', (e)=>{
+    dragging=false;
+    if(Math.hypot(e.clientX-downX, e.clientY-downY) < 4){ pickBuilding(e); }
+  });
+  window.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    const dx = e.clientX-lastX, dy = e.clientY-lastY;
+    lastX=e.clientX; lastY=e.clientY;
+    controlsState.theta -= dx*0.006;
+    controlsState.phi = Math.max(0.25, Math.min(1.5, controlsState.phi - dy*0.006));
+    updateCam();
+  });
+  canvas.addEventListener('wheel', e=>{
+    e.preventDefault();
+    controlsState.radius = Math.max(60, Math.min(1400, controlsState.radius + e.deltaY*0.4));
+    updateCam();
+  }, {passive:false});
+  controlsState.updateCam = updateCam;
+
+  window.addEventListener('resize', resize3D);
+}
+function resize3D(){
+  if(!renderer3d) return;
+  const el = document.getElementById('view3d');
+  const w = el.clientWidth, h = el.clientHeight;
+  renderer3d.setSize(w,h,false);
+  camera3d.aspect = w/h;
+  camera3d.updateProjectionMatrix();
+}
+function animate3D(){
+  requestAnimationFrame(animate3D);
+  if(renderer3d) renderer3d.render(scene3d, camera3d);
+}
+
+function colorForPEIS(peis){
+  if(peis<=4) return 0x2f7d5c;   // teal-green — slight
+  if(peis<=5) return 0xd6c93a;   // bright yellow — moderate
+  if(peis<=6) return 0xe08a1e;   // clear orange — heavy
+  if(peis<=7) return 0xd94a2b;   // red-orange — very heavy
+  return 0x8c1414;               // deep maroon — severe / collapse risk
+}
+
+// simple seeded PRNG so layouts are stable per area, not re-randomized every reload
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function loadCityBuildings(){
+  const sel = document.getElementById('citySelect').value;
+  let center, profile;
+  if(sel === 'custom'){
+    const raw = document.getElementById('customCoord').value.split(',').map(s=>parseFloat(s.trim()));
+    if(raw.length!==2 || raw.some(isNaN)){ alert('Enter valid coordinates as "lat, lon"'); return; }
+    center = {lat:raw[0], lon:raw[1]};
+    profile = DEFAULT_PROFILE;
+  } else if(sel && CITY_PRESETS[sel]){
+    center = CITY_PRESETS[sel];
+    profile = CITY_PRESETS[sel].profile;
+  } else {
+    alert('Choose an area first.');
+    return;
+  }
+  const radius = parseInt(document.getElementById('radiusSelect').value, 10);
+  const btn = document.getElementById('loadCityBtn');
+  btn.disabled = true; btn.textContent = 'Generating…';
+  const status = document.getElementById('status3d');
+  status.innerHTML = '<div class="spin"></div>Laying out city blocks…';
+
+  if(!renderer3d) initThree();
+
+  buildingMeshes.forEach(m=>scene3d.remove(m));
+  buildingMeshes = [];
+
+  // slight defer so the spinner paints before the (synchronous) generation work
+  setTimeout(()=>{
+    generateBuildings(center, radius, profile, sel||'custom');
+    status.innerHTML = '';
+    btn.disabled = false; btn.textContent = 'Reload area';
+  }, 30);
+}
+
+function generateBuildings(center, radius, profile, seedKey){
+  const R_earth = 6371000;
+  const lat0 = center.lat * Math.PI/180;
+  function toLatLon(x, z){
+    const lon = center.lon + x/(R_earth*Math.cos(lat0))*180/Math.PI;
+    const lat = center.lat - z/R_earth*180/Math.PI;
+    return [lat, lon];
+  }
+  let seed = 0;
+  for(let i=0;i<seedKey.length;i++) seed = (seed*31 + seedKey.charCodeAt(i))|0;
+  const rand = mulberry32(seed ^ Math.round(center.lat*1000) ^ Math.round(center.lon*1000));
+
+  const distFaultCenter = distToFault(center.lat, center.lon);
+  const centerPGA = pgaFromDistance(distFaultCenter, 1.15);
+  const centerPEIS = pgaToPEIS(centerPGA);
+
+  const {block, coverage, hMin, hMax, tower, towerH} = profile;
+  const street = block * (1-coverage) * 0.9;
+  const cell = block;
+  const nCells = Math.ceil((radius*2) / cell);
+  let count = 0, severeCount = 0;
+
+  for(let ix=-nCells; ix<=nCells; ix++){
+    for(let iz=-nCells; iz<=nCells; iz++){
+      const cx = ix*cell, cz = iz*cell;
+      const distFromCenter = Math.hypot(cx,cz);
+      if(distFromCenter > radius) continue;
+      if(rand() > coverage*0.95 + 0.05) continue; // occasional empty lot
+
+      const jitter = (rand()-0.5)*street*0.4;
+      const jitterZ = (rand()-0.5)*street*0.4;
+      const w = cell*coverage*(0.55+rand()*0.35);
+      const d = cell*coverage*(0.55+rand()*0.35);
+      const x0 = cx - w/2 + jitter, z0 = cz - d/2 + jitterZ;
+
+      const isTower = rand() < tower;
+      let height = isTower
+        ? towerH[0] + rand()*(towerH[1]-towerH[0])
+        : hMin + rand()*(hMax-hMin);
+
+      const [lat, lon] = toLatLon(cx, cz);
+      const R = distToFault(lat, lon);
+      const pga = pgaFromDistance(R, 1.2);
+      const peis = pgaToPEIS(pga);
+      if(peis>=8) severeCount++;
+
+      const geo = new THREE.BoxGeometry(w, height, d);
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorForPEIS(peis), roughness:0.85, metalness:0.05,
+        emissive: peis>=8 ? 0x2a0a05 : 0x000000, emissiveIntensity: peis>=8 ? 0.4 : 0
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(cx, height/2, cz);
+      mesh.userData = {peis, height: Math.round(height), pga: pga.toFixed(3), isTower};
+      scene3d.add(mesh);
+      buildingMeshes.push(mesh);
+      count++;
+      if(count > 4500) break;
+    }
+    if(count > 4500) break;
+  }
+
+  document.getElementById('stats3d').style.display = 'block';
+  document.getElementById('legend3d').style.display = 'block';
+  document.getElementById('peis3dNum').textContent = PEIS_ROMAN[centerPEIS];
+  document.getElementById('bCount').textContent = count;
+  document.getElementById('bDist').textContent = distFaultCenter.toFixed(2)+' km';
+  document.getElementById('bPGA').textContent = centerPGA.toFixed(3)+' g';
+  document.getElementById('bSevere').textContent = count ? Math.round(100*severeCount/count)+'%' : '—';
+
+  controlsState.target.set(0, 15, 0);
+  controlsState.radius = Math.max(120, radius*1.1);
+  controlsState.updateCam();
+}
+
+document.getElementById('loadCityBtn').addEventListener('click', loadCityBuildings);
+</script>
+</body>
+</html>
